@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Dinero</title>
+<style>
+body{font:16px system-ui;background:#101b2a;color:#f3f6fb;margin:0}
+main{max-width:520px;margin:auto;padding:20px}
+section{background:#1c2b40;border-radius:16px;padding:18px;margin:14px 0}
+label{display:block;margin:12px 0 5px}
+input,select,button{font:inherit;padding:12px;border-radius:9px;border:1px solid #53647a;box-sizing:border-box;width:100%;background:#132034;color:white}
+button{background:#55d6a0;color:#10251d;border:0;font-weight:bold;margin-top:12px}
+small{color:#b8c8db}
+.amount{font-size:30px;color:#55d6a0;font-weight:bold}
+li{padding:10px 0;border-bottom:1px solid #405067}
+ul{padding:0;list-style:none}
+.del{width:auto;font-size:13px;padding:6px;background:#34465d;color:white;margin:0;float:right}
+</style>
+<main>
+<h1>💰 Mi Dinero</h1>
+<small>Control de ingresos y gastos · RD$</small>
+<section>
+<small>Saldo disponible</small>
+<div class="amount" id="balance"></div>
+<p id="totals"></p>
+</section>
+<section>
+<h2>Nuevo movimiento</h2>
+<form id="entry">
+<label for="type">Tipo</label>
+<select id="type">
+<option value="income">Ingreso</option>
+<option value="expense">Gasto</option>
+</select>
+<label for="amount">Monto (RD$)</label>
+<input id="amount" type="number" min="0.01" step="0.01" required>
+<label for="desc">Descripción</label>
+<input id="desc" required maxlength="80" placeholder="Ej. merienda">
+<button>Guardar movimiento</button>
+</form>
+</section>
+<section>
+<h2>Meta de ahorro</h2>
+<form id="goalform">
+<label for="goal">Meta (RD$)</label>
+<input id="goal" type="number" min="1" step="0.01" required>
+<button>Guardar meta</button>
+</form>
+<p id="progress"></p>
+</section>
+<section><h2>Historial</h2><ul id="history"></ul></section>
+<small>Los datos se guardan solo en este navegador. Si borras sus datos, puedes perderlos.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let data={items:[],goal:0};
+try{data=JSON.parse(localStorage.getItem('miDineroV1'))||data}catch(e){}
+const money=n=>'RD$ '+n.toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
+function save(){
+try{localStorage.setItem('miDineroV1',JSON.stringify(data))}
+catch(e){alert('No se pudo guardar en este navegador.')}
+render()
+}
+function render(){
+let inc=0,exp=0;
+data.items.forEach(x=>{if(x.type==='income')inc+=x.amount;else exp+=x.amount});
+$('balance').textContent=money(inc-exp);
+$('totals').textContent='Ingresos: '+money(inc)+' · Gastos: '+money(exp);
+$('progress').textContent=data.goal?'Saldo hacia la meta: '+Math.max(0,Math.min(100,Math.round((inc-exp)/data.goal*100)))+'% de '+money(data.goal):'Aún no hay meta.';
+$('goal').value=data.goal||'';
+$('history').replaceChildren();
+if(!data.items.length){
+let li=document.createElement('li');li.textContent='Sin movimientos todavía.';$('history').append(li)
+}
+data.items.forEach((x,i)=>{
+let li=document.createElement('li');
+li.textContent=x.desc+' · '+(x.type==='income'?'+':'−')+money(x.amount)+' ';
+let b=document.createElement('button');b.className='del';b.textContent='Borrar';
+b.onclick=()=>{if(confirm('¿Borrar este movimiento?')){data.items.splice(i,1);save()}};
+li.append(b);$('history').append(li)
+})
+}
+$('entry').onsubmit=e=>{
+e.preventDefault();
+let desc=$('desc').value.trim(),amount=Number($('amount').value);
+if(!desc||!Number.isFinite(amount)||amount<=0)return;
+data.items.unshift({type:$('type').value,amount,desc});
+save();$('entry').reset()
+};
+$('goalform').onsubmit=e=>{
+e.preventDefault();data.goal=Number($('goal').value);save()
+};
+render();
+</script>
+</html>
